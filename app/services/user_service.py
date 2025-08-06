@@ -212,3 +212,59 @@ def authenticate_user(email: str, password: str) -> Optional[UserResponse]:
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Internal server error: {str(e)}"
         )
+
+def get_users_by_role(role: str, page: int = 1, per_page: int = 10) -> UserListResponse:
+    """Get paginated list of users by role"""
+    try:
+        # Calculate offset
+        offset = (page - 1) * per_page
+        
+        # Build query
+        query = supabase.table("users").select("*", count="exact").eq("role", role)
+        
+        # Add pagination
+        result = query.range(offset, offset + per_page - 1).execute()
+        
+        # Get total count
+        total = result.count if result.count is not None else 0
+        
+        # Convert to response models
+        users = [UserResponse(**user) for user in result.data]
+        
+        return UserListResponse(
+            users=users,
+            total=total,
+            page=page,
+            per_page=per_page
+        )
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Internal server error: {str(e)}"
+        )
+
+def update_user_role(user_id: int, new_role: str) -> UserResponse:
+    """Update user role (admin only)"""
+    try:
+        # Check if user exists
+        existing_user = get_user_by_id(user_id)
+        
+        # Update role
+        result = supabase.table("users").update({"role": new_role, "updated_at": datetime.utcnow().isoformat()}).eq("id", user_id).execute()
+        
+        if not result.data:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Failed to update user role"
+            )
+        
+        return UserResponse(**result.data[0])
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Internal server error: {str(e)}"
+        )

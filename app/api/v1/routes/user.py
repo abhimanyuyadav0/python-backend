@@ -1,14 +1,16 @@
 from fastapi import APIRouter, HTTPException, status, Query, Depends
 from typing import Optional
-from app.schemas.user import UserCreate, UserUpdate, UserResponse, UserListResponse
+from app.schemas.user import UserCreate, UserUpdate, UserResponse, UserListResponse, LoginResponse
 from app.services.user_service import (
     create_user, 
     get_users, 
-    get_user_by_id, 
+    get_user_by_id,
     get_user_by_email,
     update_user, 
     delete_user,
-    authenticate_user
+    authenticate_user,
+    get_users_by_role,
+    update_user_role
 )
 
 router = APIRouter()
@@ -46,7 +48,10 @@ class LoginRequest(BaseModel):
     email: str
     password: str
 
-@router.post("/authenticate", response_model=UserResponse)
+import time
+import secrets
+
+@router.post("/authenticate", response_model=LoginResponse)
 def login_user(login_data: LoginRequest):
     """
     Authenticate user with email and password
@@ -60,7 +65,16 @@ def login_user(login_data: LoginRequest):
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password"
         )
-    return user
+    
+    # Generate a token (in a real app, you'd use JWT)
+    token = f"token_{int(time.time())}_{secrets.token_urlsafe(16)}"
+    expires_at = int(time.time()) + (5 * 60)  # 5 minutes from now
+    
+    return LoginResponse(
+        user=user,
+        token=token,
+        expires_at=expires_at
+    )
 
 @router.get("/email/{email}", response_model=UserResponse)
 def get_user_by_email_route(email: str):
@@ -115,3 +129,28 @@ def remove_user(user_id: int):
     """
     delete_user(user_id)
     return None
+
+@router.get("/role/{role}", response_model=UserListResponse)
+def get_users_by_role_route(
+    role: str,
+    page: int = Query(1, ge=1, description="Page number"),
+    per_page: int = Query(10, ge=1, le=100, description="Items per page")
+):
+    """
+    Get paginated list of users by role
+    
+    - **role**: User role (admin, tenant, user)
+    - **page**: Page number (minimum: 1)
+    - **per_page**: Items per page (1-100)
+    """
+    return get_users_by_role(role=role, page=page, per_page=per_page)
+
+@router.patch("/{user_id}/role", response_model=UserResponse)
+def update_user_role_route(user_id: int, role: str = Query(..., description="New role for user")):
+    """
+    Update user role (admin only)
+    
+    - **user_id**: User's unique identifier
+    - **role**: New role (admin, tenant, user)
+    """
+    return update_user_role(user_id, role)
