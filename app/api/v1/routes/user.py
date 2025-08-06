@@ -5,6 +5,7 @@ from app.services.user_service import (
     create_user, 
     get_users, 
     get_user_by_id, 
+    get_user_by_email,
     update_user, 
     delete_user,
     authenticate_user
@@ -78,7 +79,7 @@ def remove_user(user_id: int):
     delete_user(user_id)
     return None
 
-@router.post("/authenticate", response_model=UserResponse)
+@router.get("/authenticate", response_model=UserResponse)
 def login_user(email: str = Query(..., description="User's email"), 
                password: str = Query(..., description="User's password")):
     """

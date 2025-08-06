@@ -13,6 +13,8 @@ A comprehensive user management API built with FastAPI and Supabase, featuring c
 - ✅ Comprehensive error handling
 - ✅ Email validation
 - ✅ Active/inactive user filtering
+- ✅ CORS enabled for all origins
+- ✅ Cross-origin requests allowed
 
 ## Setup
 
@@ -207,6 +209,22 @@ Example error response:
 - Email uniqueness validation
 - Input sanitization and validation
 - Proper error handling without exposing sensitive information
+
+## CORS Configuration
+
+The backend is configured to allow requests from all origins (`*`) to support frontend development and testing:
+
+```python
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # Allows all origins
+    allow_credentials=True,
+    allow_methods=["*"],  # Allows all methods
+    allow_headers=["*"],  # Allows all headers
+)
+```
+
+**Note**: For production, you should restrict `allow_origins` to specific domains for security.
 
 ## Development
 
