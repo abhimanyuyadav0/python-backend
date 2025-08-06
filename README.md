@@ -143,7 +143,13 @@ DELETE /api/v1/users/{user_id}
 
 #### Login User
 ```http
-POST /api/v1/users/authenticate?email=john@example.com&password=securepassword123
+POST /api/v1/users/authenticate
+Content-Type: application/json
+
+{
+    "email": "john@example.com",
+    "password": "securepassword123"
+}
 ```
 
 ## Response Examples

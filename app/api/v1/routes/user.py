@@ -40,6 +40,43 @@ def list_users(
     """
     return get_users(page=page, per_page=per_page, is_active=is_active)
 
+from pydantic import BaseModel
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+@router.post("/authenticate", response_model=UserResponse)
+def login_user(login_data: LoginRequest):
+    """
+    Authenticate user with email and password
+    
+    - **email**: User's email address
+    - **password**: User's password
+    """
+    user = authenticate_user(login_data.email, login_data.password)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password"
+        )
+    return user
+
+@router.get("/email/{email}", response_model=UserResponse)
+def get_user_by_email_route(email: str):
+    """
+    Get user by email address
+    
+    - **email**: User's email address
+    """
+    user = get_user_by_email(email)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+        )
+    return user
+
 @router.get("/{user_id}", response_model=UserResponse)
 def get_user(user_id: int):
     """
@@ -78,35 +115,3 @@ def remove_user(user_id: int):
     """
     delete_user(user_id)
     return None
-
-@router.get("/authenticate", response_model=UserResponse)
-def login_user(email: str = Query(..., description="User's email"), 
-               password: str = Query(..., description="User's password")):
-    """
-    Authenticate user with email and password
-    
-    - **email**: User's email address
-    - **password**: User's password
-    """
-    user = authenticate_user(email, password)
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid email or password"
-        )
-    return user
-
-@router.get("/email/{email}", response_model=UserResponse)
-def get_user_by_email_route(email: str):
-    """
-    Get user by email address
-    
-    - **email**: User's email address
-    """
-    user = get_user_by_email(email)
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found"
-        )
-    return user
